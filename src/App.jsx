@@ -4,6 +4,7 @@ import Setlists from './components/Setlists';
 import Practice from './components/Practice';
 import Live from './components/Live';
 import Profile from './components/Profile';
+import POS from './components/POS';
 import Editor from './components/Editor';
 import SongView from './components/SongView';
 import Performance from './components/Performance';
@@ -13,7 +14,7 @@ import DonationPrompt from './components/DonationPrompt';
 import Tuner from './components/Tuner';
 import { useAuth } from './hooks/useAuth';
 import { supabase, supabaseReady } from './utils/supabaseClient';
-import { Music, ListMusic, Headphones, Radio, User } from 'lucide-react';
+import { Music, ListMusic, Headphones, Radio, User, Coffee } from 'lucide-react';
 
 const mapSetlistRow = (row) => ({ id: row.id, name: row.name, songIds: row.song_ids || [] });
 
@@ -36,7 +37,7 @@ export default function App() {
     session, profile, loading: authLoading, recoveryMode,
     signInWithEmail, signUpWithPassword, signInWithPassword, signInWithGoogle,
     resetPasswordForEmail, updatePassword, updateProfile,
-    signOut, createProfile,
+    signOut, createProfile, hasPosAccess, isPosAdmin,
   } = useAuth();
   const [showSignIn, setShowSignIn] = useState(false);
 
@@ -409,6 +410,9 @@ export default function App() {
             onUpdateProfile={updateProfile}
           />
         )}
+        {view === 'pos' && hasPosAccess && (
+          <POS profile={profile} isPosAdmin={isPosAdmin} />
+        )}
         {view === 'editor' && currentSong && (
           <Editor
             song={currentSong}
@@ -447,6 +451,12 @@ export default function App() {
           <User size={20} />
           <span className="nav-label">Profile</span>
         </button>
+        {hasPosAccess && (
+          <button className={`nav-btn ${view === 'pos' ? 'active' : ''}`} onClick={() => setView('pos')}>
+            <Coffee size={20} />
+            <span className="nav-label">POS</span>
+          </button>
+        )}
       </nav>
 
       <DonationPrompt />

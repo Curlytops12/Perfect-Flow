@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase, supabaseReady } from '../utils/supabaseClient';
+import { POS_ADMIN_EMAIL } from '../utils/constants';
 
 export function useAuth() {
   const [session, setSession] = useState(null);
@@ -7,6 +8,7 @@ export function useAuth() {
   const [authLoading, setAuthLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(true);
   const [recoveryMode, setRecoveryMode] = useState(false);
+  const [hasPosAccess, setHasPosAccess] = useState(false);
 
   useEffect(() => {
     if (!supabaseReady) {
@@ -46,6 +48,17 @@ export function useAuth() {
       });
     return () => { cancelled = true; };
   }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (!session) { setHasPosAccess(false); return; }
+    let cancelled = false;
+    supabase.rpc('is_pos_user').then(({ data }) => {
+      if (!cancelled) setHasPosAccess(!!data);
+    });
+    return () => { cancelled = true; };
+  }, [session?.user?.id]);
+
+  const isPosAdmin = session?.user?.email === POS_ADMIN_EMAIL;
 
   const signInWithEmail = async (email) => {
     const { error } = await supabase.auth.signInWithOtp({
@@ -117,6 +130,8 @@ export function useAuth() {
     profile,
     loading: authLoading || profileLoading,
     recoveryMode,
+    hasPosAccess,
+    isPosAdmin,
     signInWithEmail,
     signUpWithPassword,
     signInWithPassword,

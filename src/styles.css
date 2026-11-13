@@ -2396,6 +2396,62 @@ button, input, select, textarea {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
+.map-fab {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + var(--sp-3));
+  right: calc(var(--sp-3) + 2 * (46px + var(--sp-2)));
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, var(--blue), var(--cyan));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 400;
+  padding: 0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.map-fab:hover {
+  transform: scale(1.08);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.map-modal-content {
+  text-align: center;
+  max-width: 320px;
+  position: relative;
+}
+
+.map-password-input {
+  width: 100%;
+  padding: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  background: var(--surface-2, var(--surface-1));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md, 8px);
+  color: inherit;
+  font-size: var(--fs-md, 1rem);
+  outline: none;
+}
+
+.map-password-input:focus {
+  border-color: var(--cyan);
+}
+
+.map-error {
+  color: #f87171;
+  margin-bottom: var(--sp-3);
+}
+
+.map-submit {
+  width: 100%;
+}
+
 .tuner-modal-content {
   text-align: center;
   max-width: 320px;

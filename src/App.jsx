@@ -12,6 +12,7 @@ import { SignIn, CreateProfile, ResetPassword, SupabaseNotConfigured } from './c
 import Guest from './components/Guest';
 import DonationPrompt from './components/DonationPrompt';
 import Tuner from './components/Tuner';
+import MapAccess from './components/MapAccess';
 import { useAuth } from './hooks/useAuth';
 import { supabase, supabaseReady } from './utils/supabaseClient';
 import { Music, ListMusic, Headphones, Radio, User, Coffee } from 'lucide-react';
@@ -461,6 +462,7 @@ export default function App() {
 
       <DonationPrompt />
       <Tuner />
+      <MapAccess />
     </div>
   );
 }

@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mabuhay City Subdivision (Paliparan III, Dasmariñas) - Interactive Block Map</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --ph3: #bae6fd;
+    --ph3-stroke: #0284c7;
+    --ph4: #cbd5e1;
+    --ph4-stroke: #475569;
+    --ph1: #fed7aa;
+    --ph1-stroke: #ea580c;
+    --ph2: #bbf7d0;
+    --ph2-stroke: #16a34a;
+    --ph2ext: #fef08a;
+    --ph2ext-stroke: #ca8a04;
+    --road: #334155;
+    --creek: #0ea5e9;
+    --highlight: #f43f5e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    z-index: 10;
+  }
+  .title-area h1 { font-size: 1.15rem; font-weight: 700; color: var(--text); }
+  .title-area p { font-size: 0.8rem; color: var(--muted); }
+  
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  input[type="text"], select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    outline: none;
+  }
+  input[type="text"]:focus, select:focus { border-color: var(--accent); }
+  button {
+    background: var(--accent);
+    color: #0f172a;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  button:hover { opacity: 0.9; }
+  button.secondary { background: var(--border); color: var(--text); }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 8px 20px;
+    background: #162032;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.78rem;
+    align-items: center;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid; }
+
+  .main-container {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+  }
+  #map-viewport {
+    flex: 1;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    position: relative;
+    background: #131c2e;
+    background-image: radial-gradient(#1e293b 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  #map-viewport:active { cursor: grabbing; }
+  svg { width: 100%; height: 100%; display: block; }
+
+  .block-rect {
+    transition: fill 0.15s, stroke 0.15s, stroke-width 0.15s;
+    cursor: pointer;
+  }
+  .block-rect:hover { filter: brightness(1.12); stroke-width: 2.5px; }
+  .block-rect.highlighted {
+    fill: var(--highlight) !important;
+    stroke: #fff !important;
+    stroke-width: 3px !important;
+  }
+  .block-label {
+    font-size: 10px;
+    font-weight: 700;
+    fill: #0f172a;
+    pointer-events: none;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .block-rect.highlighted + .block-label { fill: #ffffff; font-size: 11px; }
+
+  .sidebar {
+    width: 300px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+  }
+  .info-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .info-card h3 { font-size: 0.95rem; margin-bottom: 6px; color: var(--accent); }
+  .info-card p { font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .zoom-controls {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    display: flex;
+    gap: 6px;
+    z-index: 5;
+  }
+  .zoom-controls button { width: 34px; height: 34px; padding: 0; font-size: 1.1rem; }
+
+  @media (max-width: 768px) {
+    .main-container { flex-direction: column; }
+    .sidebar { width: 100%; height: 180px; border-left: none; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-area">
+    <h1>Mabuhay City Subdivision — Master Block Map</h1>
+    <p>Brgy. Paliparan III, City of Dasmariñas, Cavite (Cross-checked with Google Maps & Subdivision Board)</p>
+  </div>
+  <div class="controls">
+    <input type="text" id="searchInput" placeholder="Search block (e.g. 134, 50-A, 214)..." />
+    <select id="phaseFilter">
+      <option value="ALL">All Phases</option>
+      <option value="PH3">Phase 3 (Blk 5–39)</option>
+      <option value="PH4">Phase 4 (Blk 40–114)</option>
+      <option value="PH1">Phase 1 (Blk 115–189)</option>
+      <option value="PH2">Phase 2 (Blk 190–252)</option>
+      <option value="PH2EXT">Phase 2 Extension (Blk 1–28)</option>
+    </select>
+    <button onclick="searchBlock()">Find</button>
+    <button class="secondary" onclick="resetView()">Reset View</button>
+  </div>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><span class="swatch" style="background:var(--ph3);border-color:var(--ph3-stroke)"></span> Phase 3 (West / Entrance)</div>
+  <div class="legend-item"><span class="swatch" style="background:var(--ph4);border-color:var(--ph4-stroke)"></span> Phase 4 (Central-West)</div>
+  <div class="legend-item"><span class="swatch" style="background:var(--ph1);border-color:var(--ph1-stroke)"></span> Phase 1 (Northeast)</div>
+  <div class="legend-item"><span class="swatch" style="background:var(--ph2);border-color:var(--ph2-stroke)"></span> Phase 2 (Southeast & NAPOCOR)</div>
+  <div class="legend-item"><span class="swatch" style="background:var(--ph2ext);border-color:var(--ph2ext-stroke)"></span> Phase 2 Extension (South Inset)</div>
+  <div class="legend-item"><span class="swatch" style="background:#0ea5e9;border-color:#0284c7"></span> Creek / Waterway</div>
+</div>
+
+<div class="main-container">
+  <div id="map-viewport">
+    <svg id="mapSvg" viewBox="0 0 2150 1180" xmlns="http://www.w3.org/2000/svg">
+      <g id="panZoomGroup">
+        <!-- Main Subdivision Road Base -->
+        <rect x="40" y="60" width="2060" height="720" rx="16" fill="#1e293b" stroke="#334155" stroke-width="3"/>
+        
+        <!-- Creeks -->
+        <!-- West Creek (Ph3) -->
+        <path d="M 305 70 L 305 510" stroke="#0284c7" stroke-width="16" fill="none" opacity="0.8"/>
+        <text x="305" y="290" fill="#e0f2fe" font-size="11" font-weight="bold" transform="rotate(-90 305 290)" text-anchor="middle">CREEK</text>
+        
+        <!-- Central Creek (Ph3 / Ph4 boundary) -->
+        <path d="M 745 140 C 735 320, 765 550, 815 775" stroke="#0284c7" stroke-width="22" fill="none" opacity="0.85"/>
+        <text x="748" y="340" fill="#e0f2fe" font-size="12" font-weight="bold" transform="rotate(-85 748 340)" text-anchor="middle">CREEK (PH3 / PH4)</text>
+        <text x="785" y="640" fill="#e0f2fe" font-size="12" font-weight="bold" transform="rotate(-75 785 640)" text-anchor="middle">CREEK</text>
+
+        <!-- East Creek (Ph1 boundary) -->
+        <path d="M 1835 65 C 1890 140, 1965 250, 2025 410" stroke="#0284c7" stroke-width="18" fill="none" opacity="0.85"/>
+        <text x="1940" y="230" fill="#e0f2fe" font-size="11" font-weight="bold" transform="rotate(60 1940 230)" text-anchor="middle">CREEK</text>
+
+        <!-- Major Avenues & Right-of-Way Labels -->
+        <text x="480" y="393" fill="#94a3b8" font-size="12" font-weight="bold" letter-spacing="2">MAIN SUBDIVISION ROAD (PH 3 — PH 4 — PH 1)</text>
+        <text x="1180" y="553" fill="#94a3b8" font-size="11" font-weight="bold" letter-spacing="1.5">PH 4 / PH 2 BOUNDARY ROAD</text>
+        
+        <!-- NAPOCOR Right of Way -->
+        <rect x="835" y="622" width="1170" height="22" rx="4" fill="#475569" stroke="#64748b" stroke-dasharray="6,4"/>
+        <text x="1420" y="637" fill="#f8fafc" font-size="11" font-weight="bold" text-anchor="middle" letter-spacing="1">NAPOCOR RIGHT OF WAY FOR TRANSMISSION LINE WITH STEEL POST</text>
+
+        <!-- South Connector to Ph2 Extension -->
+        <path d="M 1455 650 L 1455 775" stroke="#475569" stroke-width="24"/>
+        <text x="1455" y="715" fill="#f8fafc" font-size="10" font-weight="bold" transform="rotate(90 1455 715)" text-anchor="middle">TO PH 2 EXTENSION →</text>
+
+        <!-- Phase Headers -->
+        <text x="150" y="45" fill="#38bdf8" font-size="18" font-weight="800">PHASE 3 (West / Paliparan Rd Entrance)</text>
+        <text x="820" y="45" fill="#cbd5e1" font-size="18" font-weight="800">PHASE 4 (Central-West)</text>
+        <text x="1450" y="45" fill="#fdba74" font-size="18" font-weight="800">PHASE 1 (Northeast — Blk 115–189)</text>
+        <text x="820" y="805" fill="#86efac" font-size="18" font-weight="800">PHASE 2 (Southeast — Blk 190–252)</text>
+
+        <!-- Phase 2 Extension Inset Box -->
+        <rect x="40" y="825" width="760" height="335" rx="12" fill="#1e293b" stroke="#ca8a04" stroke-width="2.5"/>
+        <text x="60" y="852" fill="#fde047" font-size="16" font-weight="800">PHASE 2 EXTENSION (South Sector — Blk 1–28)</text>
+        <path d="M 670 865 C 685 950, 725 1050, 765 1145" stroke="#0284c7" stroke-width="14" fill="none" opacity="0.8"/>
+        <text x="715" y="1010" fill="#e0f2fe" font-size="11" font-weight="bold" transform="rotate(68 715 1010)" text-anchor="middle">CREEK</text>
+
+        <!-- Dynamic Blocks Layer -->
+        <g id="blocksLayer"></g>
+      </g>
+    </svg>
+
+    <div class="zoom-controls">
+      <button onclick="zoom(1.25)" title="Zoom In">+</button>
+      <button onclick="zoom(0.8)" title="Zoom Out">−</button>
+      <button class="secondary" onclick="resetView()" title="Fit to Screen" style="width:auto;padding:0 10px;font-size:0.8rem;">Fit</button>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="info-card" id="selectionCard">
+      <span class="tag" style="background:#334155;color:#f8fafc;">MAP GUIDE</span>
+      <h3>Select or Search a Block</h3>
+      <p>Click any block on the map or use the search bar above to locate a specific block number across Phases 1, 2, 2 Extension, 3, and 4.</p>
+    </div>
+
+    <div class="info-card">
+      <h3>Google Maps Alignment</h3>
+      <p>
+        <strong>Coordinates:</strong> 14.319° N, 120.993° E<br>
+        <strong>Barangay:</strong> Paliparan III, Dasmariñas, Cavite<br>
+        <strong>Orientation:</strong> North is UP. Paliparan Road / Main Entrance connects on the West (Phase 3), extending Eastward through Phase 4 into Phase 1, and Southward across the NAPOCOR transmission line into Phase 2 and Phase 2 Extension.
+      </p>
+    </div>
+
+    <div class="info-card">
+      <h3>Key Landmarks</h3>
+      <p>
+        • <strong>Blk 40 (Ph 4):</strong> Brgy. Paliparan III Annex / Hall & Multi-purpose area.<br>
+        • <strong>Blk 214 (Ph 2):</strong> Subdivision Water Tank.<br>
+        • <strong>Blk 1 & Blk 28 (Ph 2 Ext):</strong> Main Gate & Guard House.<br>
+        • <strong>Blk 30 (Ph 3):</strong> Large Southern Open / Commercial Zone.
+      </p>
+    </div>
+  </aside>
+</div>
+
+<script>
+const PHASE_STYLES = {
+  PH3:    { fill: '#bae6fd', stroke: '#0284c7', name: 'Phase 3', badgeBg: '#0284c7', badgeText: '#fff' },
+  PH4:    { fill: '#cbd5e1', stroke: '#475569', name: 'Phase 4', badgeBg: '#475569', badgeText: '#fff' },
+  PH1:    { fill: '#fed7aa', stroke: '#ea580c', name: 'Phase 1', badgeBg: '#ea580c', badgeText: '#fff' },
+  PH2:    { fill: '#bbf7d0', stroke: '#16a34a', name: 'Phase 2', badgeBg: '#16a34a', badgeText: '#fff' },
+  PH2EXT: { fill: '#fef08a', stroke: '#ca8a04', name: 'Phase 2 Extension', badgeBg: '#ca8a04', badgeText: '#0f172a' }
+};
+
+// Block definitions reconstructed directly from the 5 subdivision board photos
+const blocks = [
+  // ================= PHASE 3 (West, Blk 5 - 39) =================
+  { id: '5', phase: 'PH3', x: 75, y: 120, w: 32, h: 170, note: 'Near West Gate / Entrance' },
+  // Top vertical row
+  { id: '6', phase: 'PH3', x: 120, y: 85, w: 26, h: 65 },
+  { id: '7', phase: 'PH3', x: 152, y: 90, w: 26, h: 62 },
+  { id: '8', phase: 'PH3', x: 184, y: 95, w: 26, h: 60 },
+  { id: '9', phase: 'PH3', x: 216, y: 100, w: 26, h: 58 },
+  { id: '10', phase: 'PH3', x: 248, y: 105, w: 26, h: 55 },
+  { id: '11', phase: 'PH3', x: 278, y: 110, w: 20, h: 52 },
+  // Left of creek horizontal rows
+  { id: '12', phase: 'PH3', x: 120, y: 175, w: 95, h: 34 },
+  { id: '14', phase: 'PH3', x: 120, y: 222, w: 95, h: 38 },
+  { id: '16', phase: 'PH3', x: 120, y: 272, w: 95, h: 42 },
+  { id: '13', phase: 'PH3', x: 228, y: 175, w: 68, h: 34 },
+  { id: '15', phase: 'PH3', x: 228, y: 222, w: 68, h: 38 },
+  { id: '17', phase: 'PH3', x: 228, y: 272, w: 68, h: 42 },
+  // South of main road (Ph 3)
+  { id: '18', phase: 'PH3', x: 120, y: 415, w: 175, h: 75 },
+  { id: '30', phase: 'PH3', x: 320, y: 415, w: 410, h: 90, note: 'Large South Block / Commercial & Open Zone' },
+  // Between creeks (Ph 3)
+  { id: '19', phase: 'PH3', x: 320, y: 115, w: 24, h: 52 },
+  { id: '20', phase: 'PH3', x: 350, y: 120, w: 24, h: 50 },
+  { id: '21', phase: 'PH3', x: 380, y: 125, w: 24, h: 48 },
+  { id: '22', phase: 'PH3', x: 410, y: 130, w: 24, h: 46 },
+  { id: '26', phase: 'PH3', x: 445, y: 135, w: 95, h: 42 },
+  { id: '23', phase: 'PH3', x: 320, y: 190, w: 114, h: 38 },
+  { id: '24', phase: 'PH3', x: 320, y: 240, w: 114, h: 38 },
+  { id: '25', phase: 'PH3', x: 320, y: 290, w: 114, h: 42 },
+  { id: '27', phase: 'PH3', x: 445, y: 190, w: 95, h: 38 },
+  { id: '28', phase: 'PH3', x: 445, y: 240, w: 95, h: 38 },
+  { id: '29', phase: 'PH3', x: 445, y: 290, w: 95, h: 42 },
+  // East side of Ph 3
+  { id: '31', phase: 'PH3', x: 552, y: 145, w: 25, h: 65 },
+  { id: '32', phase: 'PH3', x: 583, y: 150, w: 25, h: 62 },
+  { id: '33', phase: 'PH3', x: 614, y: 155, w: 25, h: 60 },
+  { id: '34', phase: 'PH3', x: 645, y: 160, w: 25, h: 58 },
+  { id: '35', phase: 'PH3', x: 676, y: 165, w: 24, h: 55 },
+  { id: '36', phase: 'PH3', x: 706, y: 170, w: 24, h: 52 },
+  { id: '37', phase: 'PH3', x: 552, y: 230, w: 118, h: 45 },
+  { id: '38', phase: 'PH3', x: 552, y: 288, w: 118, h: 45 },
+  { id: '39', phase: 'PH3', x: 682, y: 230, w: 48, h: 103 },
+
+  // ================= PHASE 4 (Central-West, Blk 40 - 114) =================
+  { id: '40', phase: 'PH4', x: 765, y: 215, w: 85, h: 135, note: 'Barangay Paliparan III Hall Annex & Multi-Purpose Area' },
+  { id: '41', phase: 'PH4', x: 785, y: 410, w: 68, h: 62, note: 'South of Main Rd near Creek' },
+  // Column 1 (South of Main Rd): 42-50B
+  { id: '42', phase: 'PH4', x: 792, y: 480, w: 62, h: 20 },
+  { id: '43', phase: 'PH4', x: 795, y: 505, w: 60, h: 20 },
+  { id: '44', phase: 'PH4', x: 798, y: 530, w: 58, h: 20 },
+  { id: '45', phase: 'PH4', x: 800, y: 555, w: 56, h: 20 },
+  { id: '46', phase: 'PH4', x: 802, y: 580, w: 55, h: 20 },
+  { id: '47', phase: 'PH4', x: 804, y: 605, w: 54, h: 20 },
+  { id: '48', phase: 'PH4', x: 806, y: 630, w: 52, h: 20 },
+  { id: '49', phase: 'PH4', x: 808, y: 655, w: 50, h: 20 },
+  { id: '50-A', phase: 'PH4', x: 810, y: 682, w: 50, h: 24 },
+  { id: '50-B', phase: 'PH4', x: 812, y: 712, w: 50, h: 24 },
+  // North of Main Rd (Col 1): 51-58
+  { id: '51', phase: 'PH4', x: 865, y: 195, w: 26, h: 55 },
+  { id: '52', phase: 'PH4', x: 896, y: 190, w: 26, h: 60 },
+  { id: '53', phase: 'PH4', x: 927, y: 185, w: 26, h: 65 },
+  { id: '54', phase: 'PH4', x: 958, y: 180, w: 26, h: 70 },
+  { id: '55', phase: 'PH4', x: 865, y: 260, w: 118, h: 20 },
+  { id: '56', phase: 'PH4', x: 865, y: 285, w: 118, h: 20 },
+  { id: '57', phase: 'PH4', x: 865, y: 310, w: 118, h: 20 },
+  { id: '58', phase: 'PH4', x: 865, y: 338, w: 118, h: 22 },
+  // South of Main Rd (Col 2): 59-71B
+  { id: '59', phase: 'PH4', x: 868, y: 410, w: 115, h: 22 },
+  { id: '60', phase: 'PH4', x: 868, y: 438, w: 115, h: 20 },
+  { id: '61', phase: 'PH4', x: 868, y: 463, w: 115, h: 20 },
+  { id: '62', phase: 'PH4', x: 868, y: 488, w: 115, h: 20 },
+  { id: '63', phase: 'PH4', x: 868, y: 513, w: 115, h: 20 },
+  { id: '64', phase: 'PH4', x: 868, y: 538, w: 115, h: 20 },
+  { id: '65', phase: 'PH4', x: 868, y: 563, w: 115, h: 20 },
+  { id: '66', phase: 'PH4', x: 868, y: 588, w: 115, h: 20 },
+  { id: '67', phase: 'PH4', x: 868, y: 613, w: 115, h: 20 },
+  { id: '68', phase: 'PH4', x: 868, y: 638, w: 115, h: 20 },
+  { id: '69', phase: 'PH4', x: 868, y: 663, w: 115, h: 20 },
+  { id: '70-A', phase: 'PH4', x: 868, y: 690, w: 25, h: 46 },
+  { id: '70-B', phase: 'PH4', x: 898, y: 690, w: 25, h: 46 },
+  { id: '71-A', phase: 'PH4', x: 928, y: 690, w: 25, h: 46 },
+  { id: '71-B', phase: 'PH4', x: 958, y: 690, w: 25, h: 46 },
+  // North of Main Rd (Col 2): 72-84
+  { id: '72', phase: 'PH4', x: 998, y: 170, w: 72, h: 24 },
+  { id: '73', phase: 'PH4', x: 1076, y: 165, w: 22, h: 45 },
+  { id: '74', phase: 'PH4', x: 1104, y: 162, w: 22, h: 48 },
+  { id: '79', phase: 'PH4', x: 998, y: 202, w: 128, h: 20 },
+  { id: '80', phase: 'PH4', x: 998, y: 227, w: 128, h: 20 },
+  { id: '81', phase: 'PH4', x: 998, y: 252, w: 128, h: 20 },
+  { id: '82', phase: 'PH4', x: 998, y: 277, w: 128, h: 20 },
+  { id: '83', phase: 'PH4', x: 998, y: 302, w: 128, h: 20 },
+  { id: '84', phase: 'PH4', x: 998, y: 332, w: 245, h: 24 },
+  // South of Main Rd (Col 3): 85-97
+  { id: '85', phase: 'PH4', x: 998, y: 410, w: 125, h: 22 },
+  { id: '86', phase: 'PH4', x: 998, y: 438, w: 125, h: 20 },
+  { id: '87', phase: 'PH4', x: 998, y: 463, w: 125, h: 20 },
+  { id: '88', phase: 'PH4', x: 998, y: 488, w: 125, h: 20 },
+  { id: '89', phase: 'PH4', x: 998, y: 513, w: 125, h: 20 },
+  { id: '90', phase: 'PH4', x: 998, y: 538, w: 125, h: 20 },
+  { id: '91', phase: 'PH4', x: 998, y: 563, w: 125, h: 20 },
+  { id: '92', phase: 'PH4', x: 998, y: 588, w: 125, h: 20 },
+  { id: '93', phase: 'PH4', x: 998, y: 613, w: 125, h: 20 },
+  { id: '94', phase: 'PH4', x: 998, y: 638, w: 125, h: 20 },
+  { id: '95', phase: 'PH4', x: 998, y: 663, w: 125, h: 20 },
+  { id: '96-A', phase: 'PH4', x: 998, y: 690, w: 28, h: 44 },
+  { id: '96-B', phase: 'PH4', x: 1030, y: 690, w: 28, h: 44 },
+  { id: '97-A', phase: 'PH4', x: 1062, y: 690, w: 28, h: 44 },
+  { id: '97-B', phase: 'PH4', x: 1094, y: 690, w: 28, h: 44 },
+  // North of Main Rd (Col 3): 75-78 & 98-102
+  { id: '75', phase: 'PH4', x: 1138, y: 158, w: 22, h: 48 },
+  { id: '76', phase: 'PH4', x: 1165, y: 155, w: 22, h: 50 },
+  { id: '77', phase: 'PH4', x: 1192, y: 152, w: 22, h: 52 },
+  { id: '78', phase: 'PH4', x: 1219, y: 148, w: 22, h: 55 },
+  { id: '98', phase: 'PH4', x: 1138, y: 210, w: 105, h: 20 },
+  { id: '99', phase: 'PH4', x: 1138, y: 234, w: 105, h: 20 },
+  { id: '100', phase: 'PH4', x: 1138, y: 258, w: 105, h: 20 },
+  { id: '101', phase: 'PH4', x: 1138, y: 282, w: 105, h: 20 },
+  { id: '102', phase: 'PH4', x: 1138, y: 306, w: 105, h: 20 },
+  // South of Main Rd (Col 4): 103-114
+  { id: '103', phase: 'PH4', x: 1138, y: 410, w: 105, h: 22 },
+  { id: '104', phase: 'PH4', x: 1138, y: 438, w: 105, h: 20 },
+  { id: '105', phase: 'PH4', x: 1138, y: 463, w: 105, h: 20 },
+  { id: '106', phase: 'PH4', x: 1138, y: 488, w: 105, h: 20 },
+  { id: '107', phase: 'PH4', x: 1138, y: 513, w: 105, h: 20 },
+  { id: '108', phase: 'PH4', x: 1138, y: 538, w: 105, h: 20 },
+  { id: '109', phase: 'PH4', x: 1138, y: 563, w: 105, h: 20 },
+  { id: '110', phase: 'PH4', x: 1138, y: 588, w: 105, h: 20 },
+  { id: '111', phase: 'PH4', x: 1138, y: 613, w: 105, h: 20 },
+  { id: '112-A', phase: 'PH4', x: 1138, y: 642, w: 23, h: 86 },
+  { id: '112-B', phase: 'PH4', x: 1165, y: 642, w: 23, h: 86 },
+  { id: '113', phase: 'PH4', x: 1192, y: 642, w: 23, h: 84 },
+  { id: '114', phase: 'PH4', x: 1219, y: 642, w: 23, h: 80 },
+
+  // ================= PHASE 1 (Northeast, Blk 115 - 189) =================
+  // Top vertical strip: 115-123
+  { id: '115', phase: 'PH1', x: 1265, y: 138, w: 22, h: 32 },
+  { id: '116', phase: 'PH1', x: 1292, y: 135, w: 22, h: 34 },
+  { id: '117', phase: 'PH1', x: 1319, y: 132, w: 22, h: 36 },
+  { id: '118', phase: 'PH1', x: 1346, y: 129, w: 22, h: 38 },
+  { id: '119', phase: 'PH1', x: 1373, y: 126, w: 22, h: 40 },
+  { id: '120', phase: 'PH1', x: 1400, y: 123, w: 22, h: 42 },
+  { id: '121', phase: 'PH1', x: 1427, y: 120, w: 22, h: 44 },
+  { id: '122', phase: 'PH1', x: 1454, y: 117, w: 22, h: 46 },
+  { id: '123', phase: 'PH1', x: 1481, y: 114, w: 22, h: 48 },
+  // North-Central stack: 124-132
+  { id: '124', phase: 'PH1', x: 1265, y: 176, w: 125, h: 17 },
+  { id: '125', phase: 'PH1', x: 1265, y: 196, w: 125, h: 17 },
+  { id: '126', phase: 'PH1', x: 1265, y: 216, w: 125, h: 17 },
+  { id: '127', phase: 'PH1', x: 1265, y: 236, w: 125, h: 17 },
+  { id: '128', phase: 'PH1', x: 1265, y: 256, w: 125, h: 17 },
+  { id: '129', phase: 'PH1', x: 1265, y: 276, w: 125, h: 17 },
+  { id: '130', phase: 'PH1', x: 1265, y: 296, w: 125, h: 17 },
+  { id: '131', phase: 'PH1', x: 1265, y: 316, w: 125, h: 17 },
+  { id: '132', phase: 'PH1', x: 1265, y: 342, w: 265, h: 22 },
+  // South-Central stack 1: 133-141
+  { id: '133', phase: 'PH1', x: 1265, y: 410, w: 125, h: 18 },
+  { id: '134', phase: 'PH1', x: 1265, y: 432, w: 125, h: 18 },
+  { id: '135', phase: 'PH1', x: 1265, y: 454, w: 125, h: 18 },
+  { id: '136', phase: 'PH1', x: 1265, y: 476, w: 125, h: 18 },
+  { id: '137', phase: 'PH1', x: 1265, y: 498, w: 125, h: 18 },
+  { id: '138', phase: 'PH1', x: 1265, y: 520, w: 125, h: 18 },
+  { id: '139', phase: 'PH1', x: 1265, y: 542, w: 125, h: 18 },
+  { id: '140', phase: 'PH1', x: 1265, y: 564, w: 125, h: 18 },
+  { id: '141', phase: 'PH1', x: 1265, y: 586, w: 125, h: 18 },
+  // Bottom vertical row (Ph1): 142-145 & 163A-D
+  { id: '142', phase: 'PH1', x: 1265, y: 615, w: 26, h: 95 },
+  { id: '143', phase: 'PH1', x: 1297, y: 615, w: 26, h: 90 },
+  { id: '144', phase: 'PH1', x: 1329, y: 615, w: 26, h: 85 },
+  { id: '145', phase: 'PH1', x: 1361, y: 615, w: 26, h: 80 },
+  // North-East stack: 146-153
+  { id: '146', phase: 'PH1', x: 1405, y: 176, w: 125, h: 17 },
+  { id: '147', phase: 'PH1', x: 1405, y: 196, w: 125, h: 17 },
+  { id: '148', phase: 'PH1', x: 1405, y: 216, w: 125, h: 17 },
+  { id: '149', phase: 'PH1', x: 1405, y: 236, w: 125, h: 17 },
+  { id: '150', phase: 'PH1', x: 1405, y: 256, w: 125, h: 17 },
+  { id: '151', phase: 'PH1', x: 1405, y: 276, w: 125, h: 17 },
+  { id: '152', phase: 'PH1', x: 1405, y: 296, w: 125, h: 17 },
+  { id: '153', phase: 'PH1', x: 1405, y: 316, w: 125, h: 17 },
+  // Vertical mid-east: 154-156
+  { id: '154', phase: 'PH1', x: 1542, y: 176, w: 24, h: 155 },
+  { id: '155', phase: 'PH1', x: 1572, y: 176, w: 24, h: 155 },
+  { id: '156', phase: 'PH1', x: 1602, y: 176, w: 24, h: 155 },
+  // South-Central stack 2: 164, 165, 166, 157-162
+  { id: '164', phase: 'PH1', x: 1405, y: 410, w: 125, h: 18 },
+  { id: '165', phase: 'PH1', x: 1405, y: 432, w: 125, h: 18 },
+  { id: '166', phase: 'PH1', x: 1405, y: 454, w: 125, h: 18 },
+  { id: '157', phase: 'PH1', x: 1405, y: 476, w: 125, h: 18 },
+  { id: '158', phase: 'PH1', x: 1405, y: 498, w: 125, h: 18 },
+  { id: '159', phase: 'PH1', x: 1405, y: 520, w: 125, h: 18 },
+  { id: '160', phase: 'PH1', x: 1405, y: 542, w: 125, h: 18 },
+  { id: '161', phase: 'PH1', x: 1405, y: 564, w: 125, h: 18 },
+  { id: '162', phase: 'PH1', x: 1405, y: 586, w: 125, h: 18 },
+  { id: '163-A', phase: 'PH1', x: 1405, y: 615, w: 26, h: 74 },
+  { id: '163-B', phase: 'PH1', x: 1437, y: 615, w: 26, h: 68 },
+  { id: '163-C', phase: 'PH1', x: 1469, y: 615, w: 26, h: 62 },
+  { id: '163-D', phase: 'PH1', x: 1501, y: 615, w: 26, h: 56 },
+  // Far Northeast corner: 166A-183
+  { id: '166-A', phase: 'PH1', x: 1640, y: 80, w: 80, h: 16 },
+  { id: '167', phase: 'PH1', x: 1640, y: 100, w: 100, h: 16 },
+  { id: '168', phase: 'PH1', x: 1640, y: 120, w: 120, h: 16 },
+  { id: '169', phase: 'PH1', x: 1640, y: 140, w: 135, h: 16 },
+  { id: '170', phase: 'PH1', x: 1542, y: 140, w: 32, h: 22 },
+  { id: '171', phase: 'PH1', x: 1640, y: 160, w: 150, h: 16 },
+  { id: '174', phase: 'PH1', x: 1640, y: 185, w: 155, h: 16 },
+  { id: '175', phase: 'PH1', x: 1640, y: 205, w: 165, h: 16 },
+  { id: '176', phase: 'PH1', x: 1640, y: 225, w: 175, h: 16 },
+  { id: '177', phase: 'PH1', x: 1640, y: 245, w: 185, h: 16 },
+  { id: '178', phase: 'PH1', x: 1640, y: 265, w: 195, h: 16 },
+  { id: '179', phase: 'PH1', x: 1640, y: 285, w: 205, h: 16 },
+  { id: '180', phase: 'PH1', x: 1640, y: 305, w: 215, h: 16 },
+  { id: '181', phase: 'PH1', x: 1640, y: 325, w: 225, h: 16 },
+  { id: '182', phase: 'PH1', x: 1640, y: 350, w: 245, h: 22 },
+  { id: '183', phase: 'PH1', x: 1640, y: 405, w: 255, h: 22 },
+  // Southeast corner of Ph 1: 184-189
+  { id: '184', phase: 'PH1', x: 1545, y: 435, w: 26, h: 145 },
+  { id: '185', phase: 'PH1', x: 1545, y: 588, w: 26, h: 65 },
+  { id: '186', phase: 'PH1', x: 1578, y: 435, w: 26, h: 195 },
+  { id: '187', phase: 'PH1', x: 1612, y: 435, w: 32, h: 115 },
+  { id: '188', phase: 'PH1', x: 1652, y: 435, w: 32, h: 115 },
+  { id: '189', phase: 'PH1', x: 1692, y: 435, w: 68, h: 115, note: 'East Perimeter Open/Facility Block' },
+
+  // ================= PHASE 2 (Southeast, Blk 190 - 252) =================
+  // Upper Ph 2 row (North of NAPOCOR ROW): 190-212
+  { id: '190', phase: 'PH2', x: 825, y: 745, w: 58, h: 85 },
+  { id: '191', phase: 'PH2', x: 890, y: 745, w: 24, h: 85 },
+  { id: '192', phase: 'PH2', x: 920, y: 745, w: 24, h: 85 },
+  { id: '193', phase: 'PH2', x: 950, y: 745, w: 24, h: 85 },
+  { id: '194', phase: 'PH2', x: 980, y: 745, w: 24, h: 85 },
+  { id: '195', phase: 'PH2', x: 1015, y: 745, w: 24, h: 85 },
+  { id: '196', phase: 'PH2', x: 1045, y: 745, w: 24, h: 85 },
+  { id: '197', phase: 'PH2', x: 1075, y: 745, w: 24, h: 85 },
+  { id: '198', phase: 'PH2', x: 1105, y: 745, w: 24, h: 85 },
+  { id: '165-A', phase: 'PH2', x: 1138, y: 735, w: 80, h: 24 },
+  { id: '165-B', phase: 'PH2', x: 1222, y: 735, w: 22, h: 24 },
+  { id: '199', phase: 'PH2', x: 1138, y: 765, w: 23, h: 65 },
+  { id: '200', phase: 'PH2', x: 1165, y: 765, w: 23, h: 65 },
+  { id: '201', phase: 'PH2', x: 1192, y: 765, w: 23, h: 65 },
+  { id: '202', phase: 'PH2', x: 1219, y: 765, w: 23, h: 65 },
+  // 203-212 A/B pairs
+  { id: '203-A', phase: 'PH2', x: 1265, y: 720, w: 23, h: 52 },
+  { id: '203-B', phase: 'PH2', x: 1265, y: 778, w: 23, h: 52 },
+  { id: '204-A', phase: 'PH2', x: 1294, y: 716, w: 23, h: 56 },
+  { id: '204-B', phase: 'PH2', x: 1294, y: 778, w: 23, h: 52 },
+  { id: '205-A', phase: 'PH2', x: 1323, y: 712, w: 23, h: 60 },
+  { id: '205-B', phase: 'PH2', x: 1323, y: 778, w: 23, h: 52 },
+  { id: '206-A', phase: 'PH2', x: 1352, y: 708, w: 23, h: 64 },
+  { id: '206-B', phase: 'PH2', x: 1352, y: 778, w: 23, h: 52 },
+  { id: '207-A', phase: 'PH2', x: 1381, y: 704, w: 23, h: 68 },
+  { id: '207-B', phase: 'PH2', x: 1381, y: 778, w: 23, h: 52 },
+  { id: '208-A', phase: 'PH2', x: 1410, y: 700, w: 23, h: 72 },
+  { id: '208-B', phase: 'PH2', x: 1410, y: 778, w: 23, h: 52 },
+  { id: '209-A', phase: 'PH2', x: 1439, y: 696, w: 23, h: 76 },
+  { id: '209-B', phase: 'PH2', x: 1439, y: 778, w: 23, h: 52 },
+  { id: '210-A', phase: 'PH2', x: 1468, y: 692, w: 23, h: 80 },
+  { id: '210-B', phase: 'PH2', x: 1468, y: 778, w: 23, h: 52 },
+  { id: '211-A', phase: 'PH2', x: 1497, y: 688, w: 23, h: 84 },
+  { id: '211-B', phase: 'PH2', x: 1497, y: 778, w: 23, h: 52 },
+  { id: '212-A', phase: 'PH2', x: 1526, y: 684, w: 23, h: 88 },
+  { id: '212-B', phase: 'PH2', x: 1526, y: 778, w: 23, h: 52 },
+
+  // Lower Ph 2 (South of NAPOCOR ROW - shifted into lower canvas y=875..1160): 213-252
+  { id: '213', phase: 'PH2', x: 855, y: 880, w: 120, h: 22 },
+  { id: '214', phase: 'PH2', x: 885, y: 910, w: 90, h: 78, note: 'Water Tank Facility' },
+  { id: '215', phase: 'PH2', x: 990, y: 880, w: 115, h: 22 },
+  { id: '216', phase: 'PH2', x: 990, y: 908, w: 115, h: 22 },
+  { id: '217', phase: 'PH2', x: 990, y: 936, w: 115, h: 22 },
+  { id: '218', phase: 'PH2', x: 990, y: 970, w: 24, h: 55 },
+  { id: '219', phase: 'PH2', x: 1020, y: 970, w: 24, h: 62 },
+  { id: '220', phase: 'PH2', x: 1050, y: 970, w: 24, h: 68 },
+  { id: '221', phase: 'PH2', x: 1080, y: 970, w: 24, h: 74 },
+  { id: '222', phase: 'PH2', x: 1120, y: 880, w: 115, h: 22 },
+  { id: '223', phase: 'PH2', x: 1120, y: 908, w: 115, h: 22 },
+  { id: '224', phase: 'PH2', x: 1120, y: 936, w: 115, h: 22 },
+  { id: '225', phase: 'PH2', x: 1120, y: 970, w: 24, h: 80 },
+  { id: '226', phase: 'PH2', x: 1150, y: 970, w: 24, h: 86 },
+  { id: '227', phase: 'PH2', x: 1180, y: 970, w: 24, h: 92 },
+  { id: '228', phase: 'PH2', x: 1210, y: 970, w: 24, h: 98 },
+  // East of Ph2 Extension Road: 229-252
+  { id: '229', phase: 'PH2', x: 1280, y: 880, w: 22, h: 95 },
+  { id: '230', phase: 'PH2', x: 1280, y: 982, w: 22, h: 85 },
+  { id: '231', phase: 'PH2', x: 1308, y: 880, w: 22, h: 95 },
+  { id: '232', phase: 'PH2', x: 1308, y: 982, w: 22, h: 85 },
+  { id: '233', phase: 'PH2', x: 1340, y: 880, w: 115, h: 22 },
+  { id: '234', phase: 'PH2', x: 1340, y: 908, w: 115, h: 22 },
+  { id: '235', phase: 'PH2', x: 1340, y: 936, w: 115, h: 22 },
+  { id: '236', phase: 'PH2', x: 1340, y: 964, w: 115, h: 22 },
+  { id: '237', phase: 'PH2', x: 1340, y: 992, w: 115, h: 22 },
+  { id: '238', phase: 'PH2', x: 1340, y: 1020, w: 115, h: 22 },
+  { id: '239', phase: 'PH2', x: 1340, y: 1048, w: 24, h: 55 },
+  { id: '240', phase: 'PH2', x: 1370, y: 1048, w: 24, h: 55 },
+  { id: '241', phase: 'PH2', x: 1400, y: 1048, w: 24, h: 55 },
+  { id: '242', phase: 'PH2', x: 1430, y: 1048, w: 24, h: 55 },
+  { id: '243', phase: 'PH2', x: 1460, y: 1048, w: 24, h: 55 },
+  { id: '244', phase: 'PH2', x: 1468, y: 880, w: 115, h: 22 },
+  { id: '245', phase: 'PH2', x: 1468, y: 908, w: 115, h: 22 },
+  { id: '246', phase: 'PH2', x: 1468, y: 936, w: 115, h: 22 },
+  { id: '247', phase: 'PH2', x: 1468, y: 964, w: 115, h: 22 },
+  { id: '248', phase: 'PH2', x: 1468, y: 992, w: 115, h: 22 },
+  { id: '249', phase: 'PH2', x: 1468, y: 1020, w: 115, h: 22 },
+  { id: '250', phase: 'PH2', x: 1490, y: 1048, w: 24, h: 55 },
+  { id: '251', phase: 'PH2', x: 1520, y: 1048, w: 24, h: 55 },
+  { id: '252', phase: 'PH2', x: 1550, y: 1048, w: 28, h: 55 },
+
+  // ================= PHASE 2 EXTENSION (Inset Blk 1 - 28) =================
+  { id: '1 (Ext)', phase: 'PH2EXT', x: 65, y: 1122, w: 240, h: 22, note: 'South Perimeter near Main Gate' },
+  { id: '2 (Ext)', phase: 'PH2EXT', x: 205, y: 900, w: 120, h: 210, note: 'Large Central Block in Ph 2 Extension' },
+  { id: '3 (Ext)', phase: 'PH2EXT', x: 138, y: 1045, w: 32, h: 62 },
+  { id: '4 (Ext)', phase: 'PH2EXT', x: 92, y: 1045, w: 32, h: 62 },
+  { id: '5-A (Ext)', phase: 'PH2EXT', x: 75, y: 1005, w: 46, h: 24 },
+  { id: '5-B (Ext)', phase: 'PH2EXT', x: 72, y: 974, w: 46, h: 24 },
+  { id: '6-A (Ext)', phase: 'PH2EXT', x: 68, y: 943, w: 46, h: 24 },
+  { id: '6-B (Ext)', phase: 'PH2EXT', x: 62, y: 895, w: 20, h: 42 },
+  { id: '7 (Ext)', phase: 'PH2EXT', x: 132, y: 912, w: 52, h: 32 },
+  { id: '8 (Ext)', phase: 'PH2EXT', x: 90, y: 895, w: 34, h: 42 },
+  { id: '9 (Ext)', phase: 'PH2EXT', x: 120, y: 865, w: 185, h: 22 },
+  { id: '10 (Ext)', phase: 'PH2EXT', x: 345, y: 865, w: 68, h: 24 },
+  { id: '11 (Ext)', phase: 'PH2EXT', x: 350, y: 896, w: 195, h: 24 },
+  { id: '12 (Ext)', phase: 'PH2EXT', x: 355, y: 932, w: 34, h: 44 },
+  { id: '13 (Ext)', phase: 'PH2EXT', x: 358, y: 986, w: 60, h: 24 },
+  { id: '14-A (Ext)', phase: 'PH2EXT', x: 364, y: 1046, w: 60, h: 24 },
+  { id: '14-B (Ext)', phase: 'PH2EXT', x: 368, y: 1076, w: 60, h: 26 },
+  { id: '15 (Ext)', phase: 'PH2EXT', x: 472, y: 932, w: 85, h: 24 },
+  { id: '16 (Ext)', phase: 'PH2EXT', x: 475, y: 964, w: 85, h: 24 },
+  { id: '17 (Ext)', phase: 'PH2EXT', x: 478, y: 996, w: 85, h: 24 },
+  { id: '18 (Ext)', phase: 'PH2EXT', x: 482, y: 1028, w: 85, h: 24 },
+  { id: '19 (Ext)', phase: 'PH2EXT', x: 432, y: 986, w: 34, h: 112 },
+  { id: '20 (Ext)', phase: 'PH2EXT', x: 520, y: 1060, w: 42, h: 22 },
+  { id: '21 (Ext)', phase: 'PH2EXT', x: 522, y: 1086, w: 42, h: 22 },
+  { id: '22 (Ext)', phase: 'PH2EXT', x: 524, y: 1112, w: 42, h: 20 },
+  { id: '23 (Ext)', phase: 'PH2EXT', x: 486, y: 1060, w: 24, h: 72 },
+  { id: '24 (Ext)', phase: 'PH2EXT', x: 575, y: 1112, w: 22, h: 22 },
+  { id: '25 (Ext)', phase: 'PH2EXT', x: 602, y: 1112, w: 22, h: 22 },
+  { id: '26 (Ext)', phase: 'PH2EXT', x: 629, y: 1112, w: 22, h: 22 },
+  { id: '27 (Ext)', phase: 'PH2EXT', x: 582, y: 1084, w: 54, h: 22 },
+  { id: '28 (Ext)', phase: 'PH2EXT', x: 385, y: 1122, w: 265, h: 22, note: 'Near Main Gate & Guard House' }
+];
+
+// Adjust Y coordinates slightly to fit cleanly inside the main frame
+blocks.forEach(b => {
+  if (b.phase === 'PH2' && b.y >= 700 && b.y <= 840) {
+    b.y -= 95; // Align upper Phase 2 blocks above NAPOCOR ROW (y=622)
+  }
+});
+
+const blocksLayer = document.getElementById('blocksLayer');
+
+function renderBlocks(filterPhase = 'ALL') {
+  blocksLayer.innerHTML = '';
+  blocks.forEach(b => {
+    const style = PHASE_STYLES[b.phase];
+    const dimmed = filterPhase !== 'ALL' && b.phase !== filterPhase;
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('data-id', b.id.toLowerCase());
+    g.style.opacity = dimmed ? '0.2' : '1';
+
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('x', b.x);
+    rect.setAttribute('y', b.y);
+    rect.setAttribute('width', b.w);
+    rect.setAttribute('height', b.h);
+    rect.setAttribute('rx', 4);
+    rect.setAttribute('fill', style.fill);
+    rect.setAttribute('stroke', style.stroke);
+    rect.setAttribute('stroke-width', '1.5');
+    rect.classList.add('block-rect');
+    rect.id = 'rect-' + b.id;
+
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    const cx = b.x + b.w / 2;
+    const cy = b.y + b.h / 2;
+    text.setAttribute('x', cx);
+    text.setAttribute('y', cy);
+    text.classList.add('block-label');
+    if (b.h > b.w * 1.6 && b.h > 45) {
+      text.setAttribute('transform', `rotate(-90 ${cx} ${cy})`);
+    }
+    text.textContent = b.id.replace(' (Ext)', '');
+
+    rect.addEventListener('click', () => selectBlock(b));
+
+    g.appendChild(rect);
+    g.appendChild(text);
+    blocksLayer.appendChild(g);
+  });
+}
+
+function selectBlock(b) {
+  document.querySelectorAll('.block-rect').forEach(el => el.classList.remove('highlighted'));
+  const target = document.getElementById('rect-' + b.id);
+  if (target) target.classList.add('highlighted');
+
+  const style = PHASE_STYLES[b.phase];
+  const card = document.getElementById('selectionCard');
+  card.innerHTML = `
+    <span class="tag" style="background:${style.badgeBg};color:${style.badgeText};">${style.name.toUpperCase()}</span>
+    <h3>Block ${b.id}</h3>
+    <p>
+      <strong>Subdivision:</strong> Mabuhay City, Paliparan III, Dasmariñas, Cavite<br>
+      <strong>Sector:</strong> ${style.name}<br>
+      ${b.note ? `<strong>Landmark / Note:</strong> ${b.note}` : '<strong>Type:</strong> Residential Block'}
+    </p>
+  `;
+}
+
+function searchBlock() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase().replace(/^blk\.?\s*/i, '');
+  if (!q) return;
+  const match = blocks.find(b => b.id.toLowerCase() === q || b.id.toLowerCase().startsWith(q + ' '));
+  if (match) {
+    document.getElementById('phaseFilter').value = 'ALL';
+    renderBlocks('ALL');
+    selectBlock(match);
+    // Center on match
+    const svg = document.getElementById('mapSvg');
+    const rect = svg.getBoundingClientRect();
+    scale = 2.2;
+    panX = (rect.width / 2) - (match.x + match.w / 2) * (rect.width / 2150) * scale;
+    panY = (rect.height / 2) - (match.y + match.h / 2) * (rect.height / 1180) * scale;
+    updateTransform();
+  } else {
+    alert('Block "' + q + '" not found. Try numbers like 12, 40, 134, 214, or 14-A.');
+  }
+}
+
+document.getElementById('searchInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') searchBlock();
+});
+
+document.getElementById('phaseFilter').addEventListener('change', e => {
+  renderBlocks(e.target.value);
+});
+
+// Pan & Zoom Logic
+let scale = 1, panX = 0, panY = 0, isDragging = false, startX, startY;
+const viewport = document.getElementById('map-viewport');
+const panZoomGroup = document.getElementById('panZoomGroup');
+
+function updateTransform() {
+  panZoomGroup.setAttribute('transform', `translate(${panX}, ${panY}) scale(${scale})`);
+}
+
+function zoom(factor) {
+  scale = Math.min(Math.max(0.6, scale * factor), 5);
+  updateTransform();
+}
+
+function resetView() {
+  scale = 1; panX = 0; panY = 0;
+  document.getElementById('phaseFilter').value = 'ALL';
+  document.getElementById('searchInput').value = '';
+  renderBlocks('ALL');
+  updateTransform();
+}
+
+// Screen pixels -> SVG user units (viewBox is letterboxed with "meet")
+function unitsPerPx() {
+  const r = document.getElementById('mapSvg').getBoundingClientRect();
+  return 1 / Math.min(r.width / 2150, r.height / 1180);
+}
+
+viewport.addEventListener('mousedown', e => {
+  if (e.target.classList.contains('block-rect')) return;
+  isDragging = true;
+  startX = e.clientX;
+  startY = e.clientY;
+});
+window.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  const k = unitsPerPx();
+  panX += (e.clientX - startX) * k;
+  panY += (e.clientY - startY) * k;
+  startX = e.clientX;
+  startY = e.clientY;
+  updateTransform();
+});
+window.addEventListener('mouseup', () => isDragging = false);
+viewport.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoom(e.deltaY < 0 ? 1.15 : 0.87);
+}, { passive: false });
+
+// Touch: one finger pans, two fingers pinch-zoom
+let touchMode = null, lastTouchX = 0, lastTouchY = 0, lastPinchDist = 0, touchMoved = false;
+
+function pinchInfo(t) {
+  const dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY;
+  return { dist: Math.hypot(dx, dy), cx: (t[0].clientX + t[1].clientX) / 2, cy: (t[0].clientY + t[1].clientY) / 2 };
+}
+
+viewport.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    touchMode = 'pan';
+    touchMoved = false;
+    lastTouchX = e.touches[0].clientX;
+    lastTouchY = e.touches[0].clientY;
+  } else if (e.touches.length === 2) {
+    touchMode = 'pinch';
+    touchMoved = true;
+    lastPinchDist = pinchInfo(e.touches).dist;
+  }
+}, { passive: true });
+
+viewport.addEventListener('touchmove', e => {
+  if (!touchMode) return;
+  e.preventDefault();
+  const k = unitsPerPx();
+  if (touchMode === 'pan' && e.touches.length === 1) {
+    const dx = e.touches[0].clientX - lastTouchX;
+    const dy = e.touches[0].clientY - lastTouchY;
+    if (!touchMoved && Math.hypot(dx, dy) < 4) return; // still a tap
+    touchMoved = true;
+    panX += dx * k;
+    panY += dy * k;
+    lastTouchX = e.touches[0].clientX;
+    lastTouchY = e.touches[0].clientY;
+    updateTransform();
+  } else if (touchMode === 'pinch' && e.touches.length === 2) {
+    const { dist, cx, cy } = pinchInfo(e.touches);
+    const r = document.getElementById('mapSvg').getBoundingClientRect();
+    const newScale = Math.min(Math.max(0.6, scale * (dist / lastPinchDist)), 5);
+    const ratio = newScale / scale;
+    // Keep the point under the pinch center fixed
+    const px = (cx - r.left - r.width / 2) * k + 1075;
+    const py = (cy - r.top - r.height / 2) * k + 590;
+    panX = px - (px - panX) * ratio;
+    panY = py - (py - panY) * ratio;
+    scale = newScale;
+    lastPinchDist = dist;
+    updateTransform();
+  }
+}, { passive: false });
+
+viewport.addEventListener('touchend', e => {
+  if (e.touches.length === 0) {
+    // A drag should not also select the block under the finger
+    if (touchMoved) { suppressClickUntil = Date.now() + 350; }
+    touchMode = null;
+  } else if (e.touches.length === 1) {
+    touchMode = 'pan';
+    lastTouchX = e.touches[0].clientX;
+    lastTouchY = e.touches[0].clientY;
+  }
+}, { passive: true });
+
+let suppressClickUntil = 0;
+viewport.addEventListener('click', e => {
+  if (Date.now() < suppressClickUntil) { e.stopPropagation(); e.preventDefault(); }
+}, true);
+
+renderBlocks();
+</script>
+</body>
+</html>

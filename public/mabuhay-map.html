@@ -686,6 +686,17 @@ function selectBlock(b) {
   `;
 }
 
+// Zoom to the block and put its center in the middle of the map view.
+// The group transform is in SVG user units, and the viewBox center is (1075, 590).
+function centerOnBlock(b) {
+  const cx = b.x + b.w / 2;
+  const cy = b.y + b.h / 2;
+  scale = Math.min(5, Math.max(2.2, 260 / Math.max(b.w, b.h)));
+  panX = 1075 - cx * scale;
+  panY = 590 - cy * scale;
+  updateTransform();
+}
+
 function searchBlock() {
   const q = document.getElementById('searchInput').value.trim().toLowerCase().replace(/^blk\.?\s*/i, '');
   if (!q) return;
@@ -694,13 +705,7 @@ function searchBlock() {
     document.getElementById('phaseFilter').value = 'ALL';
     renderBlocks('ALL');
     selectBlock(match);
-    // Center on match
-    const svg = document.getElementById('mapSvg');
-    const rect = svg.getBoundingClientRect();
-    scale = 2.2;
-    panX = (rect.width / 2) - (match.x + match.w / 2) * (rect.width / 2150) * scale;
-    panY = (rect.height / 2) - (match.y + match.h / 2) * (rect.height / 1180) * scale;
-    updateTransform();
+    centerOnBlock(match);
   } else {
     alert('Block "' + q + '" not found. Try numbers like 12, 40, 134, 214, or 14-A.');
   }

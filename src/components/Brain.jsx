@@ -1,0 +1,93 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { supabase } from '../utils/supabaseClient';
+
+// Private task page. The tasks are made on the owner's Mac and synced here;
+// row level security (migration 8) is what keeps them private.
+const due = (t) => { const d = Date.parse(t.due); return Number.isNaN(d) ? Infinity : d; };
+const soon = (t) => due(t) - Date.now() < 864e5;
+const rank = (a, b) => (soon(a) ? 0 : a.priority) - (soon(b) ? 0 : b.priority) || due(a) - due(b) || a.created - b.created;
+const fmt = (t, timeZone) => new Date(due(t)).toLocaleString('en-US', { timeZone, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+export default function Brain() {
+  const [tasks, setTasks] = useState([]);
+  const [pending, setPending] = useState(0);
+  const [text, setText] = useState('');
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    const [t, c] = await Promise.all([
+      supabase.from('brain_tasks').select('*').in('state', ['inbox', 'open']),
+      supabase.from('brain_captures').select('id', { count: 'exact', head: true }),
+    ]);
+    if (t.error || c.error) { setError((t.error || c.error).message); return; }
+    setError('');
+    setTasks(t.data);
+    setPending(c.count || 0);
+  }, []);
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 20000);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  const change = async (task, updates) => {
+    const now = Date.now() / 1000;
+    const { error: e } = await supabase.from('brain_tasks')
+      .update({ ...updates, updated: now, done_at: updates.state === 'done' ? now : null })
+      .eq('id', task.id);
+    if (e) setError(e.message); else load();
+  };
+
+  const capture = async () => {
+    if (!text.trim()) return;
+    const { error: e } = await supabase.from('brain_captures').insert({ text: text.trim() });
+    if (e) { setError(e.message); return; }
+    setText('');
+    load();
+  };
+
+  const pick = (state, kind) => tasks.filter((t) => t.state === state && (!kind || t.kind === kind)).sort(rank);
+  const open = pick('open', 'task');
+  const done = [['Done', { state: 'done' }], ['✕', { state: 'dropped' }]];
+  const groups = [
+    ['Do these now', open.slice(0, 3), done],
+    ['Inbox: keep or drop', pick('inbox'), [['Keep', { state: 'open' }], ['Urgent', { state: 'open', priority: 1 }], ['✕', { state: 'dropped' }]]],
+    ['Other tasks', open.slice(3), done],
+    ['Waiting on others', pick('open', 'waiting'), done],
+    ['Ideas parking lot', pick('open', 'idea'), [['✕', { state: 'dropped' }]]],
+  ];
+
+  return (
+    <div className="brain">
+      <textarea className="brain-input" rows="3" value={text} onChange={(e) => setText(e.target.value)}
+        placeholder="Type or dictate a task. Your Mac will sort it." />
+      <button className="brain-btn brain-add" onClick={capture}>Add</button>
+      {pending > 0 && <p className="section-hint">{pending} waiting for your Mac to sort.</p>}
+      {error && <p className="section-hint brain-hot">{error}</p>}
+
+      {groups.map(([name, list, actions]) => (
+        <section key={name}>
+          <h3 className="brain-head">{name}</h3>
+          {list.length === 0 && <p className="section-hint">Nothing here.</p>}
+          {list.map((t) => (
+            <div className="brain-card" key={t.id}>
+              <div>{t.title}</div>
+              <div className="section-hint">{t.role} · P{t.priority} · {t.source}</div>
+              {due(t) !== Infinity && (
+                <div className={`section-hint ${soon(t) ? 'brain-hot' : ''}`}>
+                  Due {fmt(t, 'Asia/Manila')} Manila ({fmt(t, 'America/Chicago')} Central)
+                </div>
+              )}
+              <div className="brain-actions">
+                {actions.map(([label, updates]) => (
+                  <button className="brain-btn" key={label} onClick={() => change(t, updates)}>{label}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}

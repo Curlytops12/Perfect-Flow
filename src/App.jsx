@@ -5,6 +5,7 @@ import Practice from './components/Practice';
 import Live from './components/Live';
 import Profile from './components/Profile';
 import POS from './components/POS';
+import Brain from './components/Brain';
 import Editor from './components/Editor';
 import SongView from './components/SongView';
 import Performance from './components/Performance';
@@ -15,7 +16,7 @@ import Tuner from './components/Tuner';
 import MapAccess from './components/MapAccess';
 import { useAuth } from './hooks/useAuth';
 import { supabase, supabaseReady } from './utils/supabaseClient';
-import { Music, ListMusic, Headphones, Radio, User, Coffee } from 'lucide-react';
+import { Music, ListMusic, Headphones, Radio, User, Coffee, Brain as BrainIcon } from 'lucide-react';
 
 const mapSetlistRow = (row) => ({ id: row.id, name: row.name, songIds: row.song_ids || [] });
 
@@ -414,6 +415,7 @@ export default function App() {
         {view === 'pos' && hasPosAccess && (
           <POS profile={profile} isPosAdmin={isPosAdmin} />
         )}
+        {view === 'brain' && isPosAdmin && <Brain />}
         {view === 'editor' && currentSong && (
           <Editor
             song={currentSong}
@@ -456,6 +458,12 @@ export default function App() {
           <button className={`nav-btn ${view === 'pos' ? 'active' : ''}`} onClick={() => setView('pos')}>
             <Coffee size={20} />
             <span className="nav-label">POS</span>
+          </button>
+        )}
+        {isPosAdmin && (
+          <button className={`nav-btn ${view === 'brain' ? 'active' : ''}`} onClick={() => setView('brain')}>
+            <BrainIcon size={20} />
+            <span className="nav-label">Brain</span>
           </button>
         )}
       </nav>

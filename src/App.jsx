@@ -351,11 +351,11 @@ export default function App() {
   const activeSetlist = setlists.find(sl => sl.id === lastSetlistId) || null;
 
   return (
-    <div className="app">
+    <div className={`app ${view === 'brain' ? 'app-brain' : ''}`}>
       <div className="app-header">
         <img src="/logo-header.png" alt="Perfect Flow" className="app-logo" />
         <div className="app-title-section">
-          <h1>Perfect Flow</h1>
+          <h1><span className="title-main">Perfect Flow</span><span className="title-brain">Brain</span></h1>
           <p>Your Song. Your Flow.</p>
         </div>
       </div>

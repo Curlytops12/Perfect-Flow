@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { ChartColumn, ArrowLeft } from 'lucide-react';
 import { supabase } from '../utils/supabaseClient';
+import Dashboard from './Dashboard';
 
 // Private task page. The tasks are made on the owner's Mac and synced here;
 // row level security (migration 8) is what keeps them private.
@@ -14,10 +16,13 @@ export default function Brain() {
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [showAll, setShowAll] = useState(false);
+  const [dash, setDash] = useState(false);
 
   const load = useCallback(async () => {
     const [t, c] = await Promise.all([
-      supabase.from('brain_tasks').select('*').in('state', ['inbox', 'open']),
+      // Open items, plus what was finished recently for the dashboard.
+      supabase.from('brain_tasks').select('*')
+        .or(`state.in.(inbox,open),and(state.eq.done,done_at.gte.${Math.floor(Date.now() / 1000) - 8 * 86400})`),
       supabase.from('brain_captures').select('id', { count: 'exact', head: true }),
     ]);
     if (t.error || c.error) { setError((t.error || c.error).message); return; }
@@ -61,6 +66,12 @@ export default function Brain() {
 
   return (
     <div className="brain">
+      <button className="dash-fab" onClick={() => setDash(!dash)} title={dash ? 'Back to tasks' : 'Dashboard'}>
+        {dash ? <ArrowLeft size={18} /> : <ChartColumn size={18} />}
+      </button>
+      <div className="brain-face" key={dash ? 'dash' : 'tasks'}>
+      {dash ? <Dashboard tasks={tasks} /> : (
+      <>
       <textarea className="brain-input" rows="3" value={text} onChange={(e) => setText(e.target.value)}
         placeholder="Type or dictate a task. Your Mac will sort it." />
       <button className="brain-btn brain-add" onClick={capture}>Add</button>
@@ -96,6 +107,9 @@ export default function Brain() {
         )}
         </React.Fragment>
       )))}
+      </>
+      )}
+      </div>
     </div>
   );
 }

@@ -2853,3 +2853,45 @@ button, input, select, textarea {
 @keyframes brain-shine { 0%, 100% { box-shadow: 0 0 6px rgba(107, 76, 255, 0.35); } 50% { box-shadow: 0 0 22px rgba(0, 209, 255, 0.6); } }
 @media (prefers-reduced-motion: reduce) { .brain-now .brain-card { animation: none; box-shadow: 0 0 12px rgba(0, 209, 255, 0.45); } }
 .brain-toggle { width: 100%; margin-top: var(--sp-4); }
+
+.title-brain { display: none; }
+.dash-fab { position: fixed; top: calc(env(safe-area-inset-top, 0px) + var(--sp-3)); right: calc(var(--sp-3) + 3 * (46px + var(--sp-2))); width: 46px; height: 46px; padding: 0; display: flex; align-items: center; justify-content: center; color: #fff; background: var(--accent-grad); border: none; border-radius: 50%; cursor: pointer; z-index: 400; }
+.brain-face { animation: brain-flip 0.45s var(--ease); transform-origin: center top; }
+@keyframes brain-flip { from { transform: perspective(1200px) rotateY(-90deg); opacity: 0; } to { transform: perspective(1200px) rotateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .brain-face { animation: none; } }
+.dash-cheer { width: 100%; padding: var(--sp-4); margin-bottom: var(--sp-3); font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 600; text-align: left; color: #fff; background: var(--accent-grad); border: none; border-radius: var(--r-lg); cursor: pointer; }
+.dash-cheer small { display: block; margin-top: var(--sp-2); font-size: var(--fs-xs); font-weight: 500; opacity: 0.85; }
+.dash-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-3); margin-bottom: var(--sp-3); }
+.dash-card h3 { font-size: var(--fs-sm); color: var(--text-muted); margin-bottom: var(--sp-3); }
+.dash-big { font-size: 32px; font-weight: 700; margin-bottom: var(--sp-2); }
+.dash-big span { font-size: var(--fs-md); font-weight: 500; color: var(--text-muted); }
+.dash-track { flex: 1; height: 10px; background: var(--surface-3); border-radius: 5px; overflow: hidden; }
+.dash-fill { height: 100%; background: var(--accent-grad); border-radius: 5px; transition: width 0.6s var(--ease); }
+.dash-tiles { display: flex; gap: var(--sp-2); }
+.dash-tiles .dash-card { flex: 1; text-align: center; font-size: var(--fs-sm); color: var(--text-muted); }
+.dash-tiles b { display: block; font-size: var(--fs-xl); color: var(--text); }
+.dash-tiles b.brain-hot { color: var(--danger); }
+.dash-week { display: flex; gap: var(--sp-2); align-items: flex-end; }
+.dash-week div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font-size: var(--fs-xs); }
+.dash-week i { width: 100%; min-height: 3px; background: var(--accent-grad); border-radius: 4px 4px 0 0; }
+.dash-week small { color: var(--text-muted); margin-top: 4px; }
+.dash-role { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-2); font-size: var(--fs-sm); }
+.dash-role span { width: 68px; text-transform: capitalize; }
+
+/* Phone header: smaller round icons; the Brain tab shows only its own. */
+@media (max-width: 768px) {
+  .app-header { padding: var(--sp-3); min-height: 58px; }
+  .app-title-section { min-width: 0; padding-right: 114px; }
+  .app-title-section h1 { font-size: 14px; white-space: nowrap; }
+  .app-title-section p { font-size: 8px; white-space: nowrap; }
+  .donation-fab, .tuner-fab, .map-fab, .dash-fab { width: 32px; height: 32px; top: calc(env(safe-area-inset-top, 0px) + 13px); }
+  .donation-fab svg, .tuner-fab svg, .map-fab svg, .dash-fab svg { width: 16px; height: 16px; }
+  .tuner-fab { right: calc(var(--sp-3) + 38px); }
+  .map-fab { right: calc(var(--sp-3) + 76px); }
+  .donation-bubble { top: calc(env(safe-area-inset-top, 0px) + 56px); }
+  .dash-fab { right: var(--sp-3); }
+  .app-brain .donation-fab, .app-brain .donation-bubble, .app-brain .tuner-fab, .app-brain .map-fab { display: none; }
+  .app-brain .app-title-section { padding-right: 44px; }
+  .app-brain .app-title-section p, .app-brain .title-main { display: none; }
+  .app-brain .title-brain { display: inline; }
+}

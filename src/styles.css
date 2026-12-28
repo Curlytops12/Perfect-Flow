@@ -2895,3 +2895,11 @@ button, input, select, textarea {
   .app-brain .app-title-section p, .app-brain .title-main { display: none; }
   .app-brain .title-brain { display: inline; }
 }
+
+/* ---- Celebration when a task is done ---- */
+.party { position: fixed; inset: 0; pointer-events: none; z-index: 900; overflow: hidden; }
+.party i { position: absolute; left: 50%; top: 45%; font-style: normal; font-size: 24px; opacity: 0; animation: party-fly 1.5s cubic-bezier(0.15, 0.7, 0.3, 1) forwards; }
+.party b { position: absolute; left: 50%; top: 45%; width: max-content; max-width: 85%; padding: 12px 22px; text-align: center; font-size: 19px; color: #fff; background: linear-gradient(135deg, #6B4CFF, #00D1FF); border-radius: 30px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45); animation: party-pop 1.8s ease forwards; }
+@keyframes party-fly { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--x) - 50%), calc(var(--y) + 60px)) rotate(var(--r)) scale(1.1); } }
+@keyframes party-pop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); } 25%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -90%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .party i { display: none; } .party b { animation: none; transform: translate(-50%, -50%); } }

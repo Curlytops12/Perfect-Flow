@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { ChartColumn, ArrowLeft } from 'lucide-react';
 import { supabase } from '../utils/supabaseClient';
 import Dashboard from './Dashboard';
+import { celebrate } from '../utils/celebrate';
 
 // Private task page. The tasks are made on the owner's Mac and synced here;
 // row level security (migration 8) is what keeps them private.
@@ -42,7 +43,9 @@ export default function Brain() {
     const { error: e } = await supabase.from('brain_tasks')
       .update({ ...updates, updated: now, done_at: updates.state === 'done' ? now : null })
       .eq('id', task.id);
-    if (e) setError(e.message); else load();
+    if (e) { setError(e.message); return; }
+    if (updates.state === 'done') celebrate();
+    load();
   };
 
   const capture = async () => {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { due } from './Brain';
-import { roleColor } from '../utils/roleColor';
+import { roleColor, roleName } from '../utils/roleColor';
 
 // Wins needed for a full day, matching the three "Do these now" slots.
 const GOAL = 3;
@@ -98,7 +98,7 @@ export default function Dashboard({ tasks }) {
           <h3>Where your open tasks are</h3>
           {roles.map(([role, n]) => (
             <div className="dash-role" key={role}>
-              <span>{role}</span>
+              <span>{roleName(role)}</span>
               <div className="dash-track"><div className="dash-fill" style={{ width: `${(n / roles[0][1]) * 100}%`, background: roleColor(role) }} /></div>
               <b>{n}</b>
             </div>

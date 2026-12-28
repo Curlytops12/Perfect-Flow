@@ -2879,7 +2879,7 @@ button, input, select, textarea {
 .dash-week i { width: 100%; min-height: 3px; background: var(--accent-grad); border-radius: 4px 4px 0 0; }
 .dash-week small { color: var(--text-muted); margin-top: 4px; }
 .dash-role { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-2); font-size: var(--fs-sm); }
-.dash-role span { width: 68px; text-transform: capitalize; }
+.dash-role span { width: 112px; text-transform: capitalize; }
 
 /* Phone header: smaller round icons; the Brain tab shows only its own. */
 @media (max-width: 768px) {

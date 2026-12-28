@@ -2854,6 +2854,7 @@ button, input, select, textarea {
 .brain-now .brain-card { border: 2px solid transparent; background: linear-gradient(var(--surface-1), var(--surface-1)) padding-box, var(--accent-grad) border-box; font-size: var(--fs-md); animation: brain-shine 2.4s ease-in-out infinite; }
 @keyframes brain-shine { 0%, 100% { box-shadow: 0 0 6px rgba(107, 76, 255, 0.35); } 50% { box-shadow: 0 0 22px rgba(0, 209, 255, 0.6); } }
 @media (prefers-reduced-motion: reduce) { .brain-now .brain-card { animation: none; box-shadow: 0 0 12px rgba(0, 209, 255, 0.45); } }
+.brain .brain-card { border-left: 6px solid var(--role); }
 .brain-toggle { width: 100%; margin-top: var(--sp-4); }
 
 .title-brain { display: none; }

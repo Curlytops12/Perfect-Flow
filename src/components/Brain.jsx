@@ -3,6 +3,7 @@ import { ChartColumn, ArrowLeft } from 'lucide-react';
 import { supabase } from '../utils/supabaseClient';
 import Dashboard from './Dashboard';
 import { celebrate } from '../utils/celebrate';
+import { roleColor } from '../utils/roleColor';
 
 // Private task page. The tasks are made on the owner's Mac and synced here;
 // row level security (migration 8) is what keeps them private.
@@ -94,7 +95,7 @@ export default function Brain() {
           <h3 className="brain-head">{name}</h3>
           {list.length === 0 && <p className="section-hint">Nothing here.</p>}
           {list.map((t) => (
-            <div className="brain-card" key={t.id}>
+            <div className="brain-card" key={t.id} style={{ '--role': roleColor(t.role) }}>
               <div>{t.priority === 1 && <span className="brain-urgent">Urgent</span>}{t.title}</div>
               <div className="section-hint">{t.role} · P{t.priority} · {t.source}</div>
               {due(t) !== Infinity && (

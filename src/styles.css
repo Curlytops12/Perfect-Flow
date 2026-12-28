@@ -2844,8 +2844,9 @@ button, input, select, textarea {
 .brain-input { width: 100%; box-sizing: border-box; padding: var(--sp-3); font-family: var(--font-main); font-size: var(--fs-md); color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--r-md); }
 .brain-head { font-size: var(--fs-sm); color: var(--text-muted); margin: var(--sp-6) 0 var(--sp-2); }
 .brain-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-3); margin-bottom: var(--sp-2); overflow-wrap: anywhere; }
-.brain-actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
-.brain-btn { padding: var(--sp-2) var(--sp-4); font-family: var(--font-main); color: var(--text); background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: var(--r-sm); cursor: pointer; }
+.brain-date { min-width: 0; padding: var(--sp-2); font-family: var(--font-main); color: var(--text); color-scheme: dark; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--r-sm); }
+.brain-actions { flex-wrap: wrap; display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
+.brain-btn { padding: var(--sp-2) var(--sp-3); font-family: var(--font-main); color: var(--text); background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: var(--r-sm); cursor: pointer; }
 .brain-add { margin-top: var(--sp-2); background: var(--accent-grad); }
 .brain-hot { color: var(--danger); }
 .brain-urgent { display: inline-block; margin-right: var(--sp-2); padding: 1px 8px; font-size: var(--fs-xs); font-weight: 700; color: #fff; background: #c2362b; border-radius: 10px; }

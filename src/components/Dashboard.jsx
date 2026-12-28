@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { due } from './Brain';
 
 // Wins needed for a full day, matching the three "Do these now" slots.
 const GOAL = 3;
@@ -52,7 +53,7 @@ export default function Dashboard({ tasks }) {
   const perDay = days.map((d) => done.filter((t) => dayKey(t.done_at) === d).length);
   const today = perDay[6];
   const mood = today >= GOAL ? 'done' : today === GOAL - 1 ? 'almost' : today > 0 ? 'going' : 'start';
-  const late = open.filter((t) => Date.parse(t.due) < now * 1000).length;
+  const late = open.filter((t) => due(t) < now * 1000).length;
   const urgent = open.filter((t) => t.priority === 1).length;
   const inbox = tasks.filter((t) => t.state === 'inbox').length;
   const roles = [...new Set(open.map((t) => t.role))]

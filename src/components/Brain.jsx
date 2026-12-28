@@ -6,10 +6,13 @@ import { celebrate } from '../utils/celebrate';
 
 // Private task page. The tasks are made on the owner's Mac and synced here;
 // row level security (migration 8) is what keeps them private.
-const due = (t) => { const d = Date.parse(t.due); return Number.isNaN(d) ? Infinity : d; };
+const due = (t) => { const d = Date.parse(t.due?.length === 10 ? `${t.due}T23:59:59+08:00` : t.due); return Number.isNaN(d) ? Infinity : d; };
+const day = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
 const soon = (t) => due(t) - Date.now() < 864e5;
 const rank = (a, b) => (soon(a) ? 0 : a.priority) - (soon(b) ? 0 : b.priority) || due(a) - due(b) || a.created - b.created;
 const fmt = (t, timeZone) => new Date(due(t)).toLocaleString('en-US', { timeZone, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+export { due };
 
 export default function Brain() {
   const [tasks, setTasks] = useState([]);
@@ -18,6 +21,7 @@ export default function Brain() {
   const [error, setError] = useState('');
   const [showAll, setShowAll] = useState(false);
   const [dash, setDash] = useState(false);
+  const [picking, setPicking] = useState(null); // { id, date } while choosing a day
 
   const load = useCallback(async () => {
     const [t, c] = await Promise.all([
@@ -47,6 +51,9 @@ export default function Brain() {
     if (updates.state === 'done') celebrate();
     load();
   };
+
+  const schedule = (task, date) => { setPicking(null); change(task, { priority: task.priority === 1 ? 2 : task.priority, due: date || null }); };
+  const ask = (task) => setPicking({ id: task.id, date: task.due?.slice(0, 10) || '' });
 
   const capture = async () => {
     if (!text.trim()) return;
@@ -92,16 +99,26 @@ export default function Brain() {
               <div className="section-hint">{t.role} · P{t.priority} · {t.source}</div>
               {due(t) !== Infinity && (
                 <div className={`section-hint ${soon(t) ? 'brain-hot' : ''}`}>
-                  Due {fmt(t, 'Asia/Manila')} Manila ({fmt(t, 'America/Chicago')} Central)
+                  {t.due.length === 10 ? `Scheduled ${day(t.due)}` : `Due ${fmt(t, 'Asia/Manila')} Manila (${fmt(t, 'America/Chicago')} Central)`}
                 </div>
               )}
+              {due(t) === Infinity && t.state === 'open' && t.kind === 'task' && t.priority !== 1 && <div className="section-hint">When: TBD</div>}
+              {picking?.id === t.id ? (
+                <div className="brain-actions">
+                  <input type="date" className="brain-date" aria-label="Scheduled date" value={picking.date} onChange={(e) => setPicking({ id: t.id, date: e.target.value })} />
+                  <button className="brain-btn" onClick={() => schedule(t, picking.date)}>Save</button>
+                  <button className="brain-btn" onClick={() => schedule(t, '')}>TBD</button>
+                  <button className="brain-btn" onClick={() => setPicking(null)}>Cancel</button>
+                </div>
+              ) : (
               <div className="brain-actions">
                 {(t.state === 'open' && t.kind !== 'idea'
-                  ? [actions[0], t.priority === 1 ? ['Not urgent', { priority: 2 }] : ['Urgent', { priority: 1 }], ...actions.slice(1)]
+                  ? [actions[0], ...(t.priority === 1 ? [['Not urgent', null]] : [['Urgent', { priority: 1 }], ['Schedule', null]]), ...actions.slice(1)]
                   : actions).map(([label, updates]) => (
-                  <button className="brain-btn" key={label} onClick={() => change(t, updates)}>{label}</button>
+                  <button className="brain-btn" key={label} onClick={() => (updates ? change(t, updates) : ask(t))}>{label}</button>
                 ))}
               </div>
+              )}
             </div>
           ))}
         </section>

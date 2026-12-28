@@ -88,7 +88,7 @@ export default function Brain() {
           {list.length === 0 && <p className="section-hint">Nothing here.</p>}
           {list.map((t) => (
             <div className="brain-card" key={t.id}>
-              <div>{t.title}</div>
+              <div>{t.priority === 1 && <span className="brain-urgent">Urgent</span>}{t.title}</div>
               <div className="section-hint">{t.role} · P{t.priority} · {t.source}</div>
               {due(t) !== Infinity && (
                 <div className={`section-hint ${soon(t) ? 'brain-hot' : ''}`}>
@@ -96,7 +96,9 @@ export default function Brain() {
                 </div>
               )}
               <div className="brain-actions">
-                {actions.map(([label, updates]) => (
+                {(t.state === 'open' && t.kind !== 'idea'
+                  ? [actions[0], t.priority === 1 ? ['Not urgent', { priority: 2 }] : ['Urgent', { priority: 1 }], ...actions.slice(1)]
+                  : actions).map(([label, updates]) => (
                   <button className="brain-btn" key={label} onClick={() => change(t, updates)}>{label}</button>
                 ))}
               </div>

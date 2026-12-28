@@ -53,6 +53,7 @@ export default function Dashboard({ tasks }) {
   const today = perDay[6];
   const mood = today >= GOAL ? 'done' : today === GOAL - 1 ? 'almost' : today > 0 ? 'going' : 'start';
   const late = open.filter((t) => Date.parse(t.due) < now * 1000).length;
+  const urgent = open.filter((t) => t.priority === 1).length;
   const inbox = tasks.filter((t) => t.state === 'inbox').length;
   const roles = [...new Set(open.map((t) => t.role))]
     .map((r) => [r, open.filter((t) => t.role === r).length])
@@ -72,6 +73,7 @@ export default function Dashboard({ tasks }) {
 
       <div className="dash-tiles">
         <div className="dash-card"><b>{open.length}</b>to do</div>
+        <div className="dash-card"><b className={urgent ? 'brain-hot' : ''}>{urgent}</b>urgent</div>
         <div className="dash-card"><b className={late ? 'brain-hot' : ''}>{late}</b>overdue</div>
         <div className="dash-card"><b>{inbox}</b>to sort</div>
       </div>

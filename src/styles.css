@@ -2848,6 +2848,7 @@ button, input, select, textarea {
 .brain-btn { padding: var(--sp-2) var(--sp-4); font-family: var(--font-main); color: var(--text); background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: var(--r-sm); cursor: pointer; }
 .brain-add { margin-top: var(--sp-2); background: var(--accent-grad); }
 .brain-hot { color: var(--danger); }
+.brain-urgent { display: inline-block; margin-right: var(--sp-2); padding: 1px 8px; font-size: var(--fs-xs); font-weight: 700; color: #fff; background: #c2362b; border-radius: 10px; }
 .brain-now .brain-head { font-size: var(--fs-md); font-weight: 700; color: var(--cyan); }
 .brain-now .brain-card { border: 2px solid transparent; background: linear-gradient(var(--surface-1), var(--surface-1)) padding-box, var(--accent-grad) border-box; font-size: var(--fs-md); animation: brain-shine 2.4s ease-in-out infinite; }
 @keyframes brain-shine { 0%, 100% { box-shadow: 0 0 6px rgba(107, 76, 255, 0.35); } 50% { box-shadow: 0 0 22px rgba(0, 209, 255, 0.6); } }

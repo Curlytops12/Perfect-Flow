@@ -2848,3 +2848,8 @@ button, input, select, textarea {
 .brain-btn { padding: var(--sp-2) var(--sp-4); font-family: var(--font-main); color: var(--text); background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: var(--r-sm); cursor: pointer; }
 .brain-add { margin-top: var(--sp-2); background: var(--accent-grad); }
 .brain-hot { color: var(--danger); }
+.brain-now .brain-head { font-size: var(--fs-md); font-weight: 700; color: var(--cyan); }
+.brain-now .brain-card { border: 2px solid transparent; background: linear-gradient(var(--surface-1), var(--surface-1)) padding-box, var(--accent-grad) border-box; font-size: var(--fs-md); animation: brain-shine 2.4s ease-in-out infinite; }
+@keyframes brain-shine { 0%, 100% { box-shadow: 0 0 6px rgba(107, 76, 255, 0.35); } 50% { box-shadow: 0 0 22px rgba(0, 209, 255, 0.6); } }
+@media (prefers-reduced-motion: reduce) { .brain-now .brain-card { animation: none; box-shadow: 0 0 12px rgba(0, 209, 255, 0.45); } }
+.brain-toggle { width: 100%; margin-top: var(--sp-4); }

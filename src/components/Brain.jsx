@@ -13,6 +13,7 @@ export default function Brain() {
   const [pending, setPending] = useState(0);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
+  const [showAll, setShowAll] = useState(false);
 
   const load = useCallback(async () => {
     const [t, c] = await Promise.all([
@@ -66,8 +67,9 @@ export default function Brain() {
       {pending > 0 && <p className="section-hint">{pending} waiting for your Mac to sort.</p>}
       {error && <p className="section-hint brain-hot">{error}</p>}
 
-      {groups.map(([name, list, actions]) => (
-        <section key={name}>
+      {groups.map(([name, list, actions], i) => (i > 0 && !showAll ? null : (
+        <React.Fragment key={name}>
+        <section className={i === 0 ? 'brain-now' : ''}>
           <h3 className="brain-head">{name}</h3>
           {list.length === 0 && <p className="section-hint">Nothing here.</p>}
           {list.map((t) => (
@@ -87,7 +89,13 @@ export default function Brain() {
             </div>
           ))}
         </section>
-      ))}
+        {i === 0 && (
+          <button className="brain-btn brain-toggle" onClick={() => setShowAll(!showAll)}>
+            {showAll ? 'Hide other tasks' : `Show other tasks${pick('inbox').length ? ` (${pick('inbox').length} new)` : ''}`}
+          </button>
+        )}
+        </React.Fragment>
+      )))}
     </div>
   );
 }

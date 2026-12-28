@@ -355,7 +355,7 @@ export default function App() {
       <div className="app-header">
         <img src="/logo-header.png" alt="Perfect Flow" className="app-logo" />
         <div className="app-title-section">
-          <h1><span className="title-main">Perfect Flow</span><span className="title-brain">Brain</span></h1>
+          <h1><span className="title-main">Perfect Flow</span><span className="title-brain">Brain Flow</span></h1>
           <p>Your Song. Your Flow.</p>
         </div>
       </div>
